@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Лабораторная работа № 9 — Асинхронный JavaScript</title>
+  </head>
+  <body></body>
+  <script>
+    // ===== Задание 1: три имитации асинхронных задач =====
+
+    // Вспомогательная функция: возвращает промис, который resolve-ится через ms миллисекунд
+    const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    async function loadUsers() {
+      console.log("Загрузка пользователей...");
+      await delay(1000);
+      const users = ["Анна", "Борис", "Виктор"];
+      console.log("Пользователи загружены:", users);
+      return users;
+    }
+
+    async function loadSettings() {
+      console.log("Загрузка настроек...");
+      await delay(1500);
+      const settings = { theme: "dark", language: "ru" };
+      console.log("Настройки загружены:", settings);
+      return settings;
+    }
+
+    async function loadOrders() {
+      console.log("Загрузка заказов...");
+      await delay(800);
+      const orders = [
+        { id: 1, total: 250 },
+        { id: 2, total: 990 },
+      ];
+      console.log("Заказы загружены:", orders);
+      return orders;
+    }
+
+    // Запускаем задачи поочередно: каждая начинается только после завершения предыдущей
+    async function runTasksSequentially() {
+      console.time("Общее время");
+      const users = await loadUsers();
+      const settings = await loadSettings();
+      const orders = await loadOrders();
+      console.timeEnd("Общее время");
+      return { users, settings, orders };
+    }
+
+    // ===== Задание 2: заголовки постов с JSONPlaceholder =====
+
+    async function showPostTitles() {
+      try {
+        const response = await fetch(
+          "https://jsonplaceholder.typicode.com/posts",
+        );
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const posts = await response.json();
+        console.log("Заголовки постов:");
+        posts.forEach((post) => console.log(post.title));
+      } catch (error) {
+        console.error("Ошибка при загрузке постов:", error.message);
+      }
+    }
+
+    // ===== Задание 3: курсы валют Беларусбанка =====
+
+    async function showExchangeRates() {
+      console.log("Запрос курсов валют...");
+      try {
+        const city = encodeURIComponent("Минск");
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 10000);
+
+        const response = await fetch(
+          `https://belarusbank.by/api/kursExchange?city=${city}`,
+          { signal: controller.signal },
+        );
+        clearTimeout(timer);
+        console.log("Статус ответа:", response.status);
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const data = await response.json();
+        console.log("Получено отделений:", data.length);
+
+        const rates = data[0];
+        console.log("Дата обновления курсов:", rates.kurs_date_time);
+        console.log("USD, банк покупает (USD_in):", rates.USD_in);
+        console.log("USD, банк продаёт (USD_out):", rates.USD_out);
+        console.log(
+          "EUR, банк покупает / продаёт:",
+          rates.EUR_in,
+          "/",
+          rates.EUR_out,
+        );
+        console.log(
+          "RUB, банк покупает / продаёт:",
+          rates.RUB_in,
+          "/",
+          rates.RUB_out,
+        );
+      } catch (error) {
+        console.error(
+          "Ошибка при загрузке курсов валют:",
+          error.name,
+          error.message,
+        );
+      }
+    }
+
+    // ===== Запуск всех заданий поочередно =====
+
+    async function main() {
+      await runTasksSequentially();
+      await showPostTitles();
+      await showExchangeRates();
+    }
+
+    main();
+  </script>
+</html>
